@@ -37,6 +37,29 @@ https://github.com/user-attachments/assets/b5f2b799-fbb7-47ae-b953-bda8986e8cf9
 - ✅ **2026-07-24:** The code repository is now publicly available and includes both inference and benchmark scripts.
 - 🎉 **2026-06-18:** AerialMetric was accepted to ECCV 2026.
 
+## 🎉 Research Impact & Adoption
+
+We are excited to see **AerialMetric** and **MoGe2-Aerial** supporting research across geometric foundation models, 3D reconstruction, metric depth estimation, and UAV visual localization.
+
+| Project | Institution | Research Direction | Adoption & Impact |
+| :--- | :--- | :--- | :--- |
+| [**SpatialArena**](https://arxiv.org/abs/2611.32816) | **MVP Lab, Imperial College London** | Geometric Foundation Models | **Benchmark Adoption:** Adopted in a large-scale evaluation of 52 geometric foundation models, alongside KITTI, NYUv2, and ETH3D. |
+| [**CityCode**](https://arxiv.org/abs/2610.18342) | **Nanjing University & Shanghai AI Lab** | 3D City Reconstruction | **Model Adaptation:** Fine-tuning MoGe2-Aerial to develop CityCode-Depth for urban-scale reconstruction. |
+| [**What the Averages Hide**](https://arxiv.org/abs/2611.20518) | **Insta360** | Monocular Metric Depth Estimation | **Research Findings:** Referencing AerialMetric's findings on aerial depth and scale generalization. |
+| [**DECO**](https://arxiv.org/abs/2608.22289) | **NUDT** | UAV Visual Localization | **Baseline:** Evaluating MoGe2-Aerial alongside leading metric depth estimation models. |
+| [**LDVP-SAC**](https://arxiv.org/abs/2610.14945) | **NUDT** | UAV Visual Localization | **Core Component:** Integrating MoGe2-Aerial as the default depth estimator. |
+
+<details>
+<summary><b>Other Citations</b></summary>
+
+- [EgoDepth-Bench: Benchmarking Metric Depth for Egocentric Manipulation](https://arxiv.org/abs/2611.30734)
+- Rapid Debris-Volume Estimation from Post-Hurricane Aerial Imagery
+
+</details>
+
+
+
+
 ## Benchmark Entry Points
 
 ```bash
