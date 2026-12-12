@@ -51,6 +51,7 @@ We are excited to see **AerialMetric** and **MoGe2-Aerial** supporting research 
 
 <details>
 <summary><b>Other Citations</b></summary>
+  
 - [EgoDepth-Bench: Benchmarking Metric Depth for Egocentric Manipulation](https://arxiv.org/abs/2611.30734) — **GenRobot**
 - [Rapid Debris-Volume Estimation from Post-Hurricane Aerial Imagery](https://arxiv.org/abs/2608.17165) — **Rice University**
 - [CF-RCP for Metric Inter-Pedestrian Distance Estimation from Hovering UAVs](https://www.cantaycaliskan.net/papers/cf-rcp.pdf) — **University of Rochester & Brown University**
