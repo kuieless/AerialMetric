@@ -41,6 +41,27 @@ python tools/check_training_data.py --config configs/train.json
 
 检查工具只读，发现缺失条目时返回退出码 1。在线增强、500 m 深度截断和采样设置见配置与数据加载器。
 
+## 选择基座和 LoRA 参数
+
+在 `Moge2-Aerial-LoraFT` 目录下运行。默认使用 ViT-L、r=96、alpha=192。
+`--model_size` 选择 `/data1/szq/moge310/weights/{vits,vitb,vitl}-normal.pt` 中的基座。
+如设置 `BASE_CHECKPOINT`，优先使用该路径。官方权重中的 `model_config` 决定模型结构，三种规格共用训练数据、损失和优化器配置。
+
+```bash
+# 实验 A，三个规格沿用相同的默认 LoRA 参数，依次运行
+for size in vits vitb vitl; do
+    CUDA_VISIBLE_DEVICES=4,5 bash train.sh --model_size "$size"
+done
+
+# 实验 B，按规格独立设置，以下为示例
+CUDA_VISIBLE_DEVICES=4,5 bash train.sh --model_size vits --r 32 --alpha 64
+CUDA_VISIBLE_DEVICES=4,5 bash train.sh --model_size vitb --r 64 --alpha 128
+CUDA_VISIBLE_DEVICES=4,5 bash train.sh --model_size vitl --r 96 --alpha 192
+```
+
+`--r` 和 `--alpha` 也可写作 `--lora_rank` 和 `--lora_alpha`，均接受正整数。两者独立设置，单独改变 r 时 alpha 保持默认值 192。
+训练目录的 `config.json` 和模型 checkpoint 均记录实际参数。并行启动时分别设置 `MAIN_PROCESS_PORT` 和不同的 `TRAIN_WORKSPACE`。以下表格为历史 Large 实验。
+
 ## 训练
 
 | 设置 | 取值 |
@@ -59,7 +80,7 @@ python tools/check_training_data.py --config configs/train.json
 使用现有的 Python 3.10 `moge310` 环境，或在兼容的 CUDA 环境中安装 `requirements.txt`。启动新训练：
 
 ```bash
-cd /home/szq/moge310/AerialMetric/Moge2-Aerial-LoraFT
+cd Moge2-Aerial-LoraFT
 MAIN_PROCESS_PORT=29633 bash train.sh --seed 333 --num_iterations 1000
 ```
 

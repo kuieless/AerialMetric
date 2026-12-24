@@ -32,6 +32,7 @@
 https://github.com/user-attachments/assets/b5f2b799-fbb7-47ae-b953-bda8986e8cf9
 
 ## News
+- ✅ **2026-12-24:** The training code now supports LoRA fine-tuning for MoGe-2 ViT-Small and ViT-Base.
 - ✅ **2026-10-3:** The training scripts are now publicly available, Oblique and Decoupleds' in/extrinsincs have been uploaded.
 - 🔲 Maintain a continuously updated benchmark for aerial monocular depth estimation, covering state-of-the-art models and public aerial depth datasets.
 - ✅ **2026-07-24:** The code repository is now publicly available and includes both inference and benchmark scripts.
@@ -122,7 +123,14 @@ python -c "from moge.model.v2 import MoGeModel; print('MoGe OK')"
 
 ## Reproduction
 
-Fine-tune MoGe2-Aerial with configurable training options (`--seed`, `--num_iterations`): [train.sh](Moge2-Aerial-LoraFT/train.sh).
+Use [train.sh](Moge2-Aerial-LoraFT/train.sh) to fine-tune MoGe-2. Choose `vits` (Small), `vitb` (Base), or `vitl` (Large, default). Set `--r` and `--alpha` independently (defaults 96 and 192). Set `BASE_CHECKPOINT` to the matching MoGe-2 checkpoint and adjust the data paths in [train.json](Moge2-Aerial-LoraFT/configs/train.json).
+
+```bash
+cd Moge2-Aerial-LoraFT
+CUDA_VISIBLE_DEVICES=0,1 BASE_CHECKPOINT=/path/to/vits-normal.pt \
+  bash train.sh --model_size vits --r 32 --alpha 64 --seed 42 --num_iterations 1800
+cd ..
+```
 
 Edit paths in `benchmark.sh` to match your local setup, then run:
 

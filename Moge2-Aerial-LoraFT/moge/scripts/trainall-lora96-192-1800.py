@@ -106,6 +106,8 @@ def multi_scale_gradient_loss(pred, gt, mask=None, params=None):
 
 @click.command()
 @click.option('--config', 'config_path', type=str, default='configs/debug.json')
+@click.option('--lora_rank', '--r', type=click.IntRange(min=1), default=96, show_default=True)
+@click.option('--lora_alpha', '--alpha', type=click.IntRange(min=1), default=192, show_default=True)
 @click.option('--workspace', type=str, default='workspace/debug', help='Path to the workspace')
 @click.option('--checkpoint', 'checkpoint_path', type=str, default=None, help='Path to the checkpoint to load. "latest" to load latest checkpoint in workspace, integer to load by step number')
 @click.option('--batch_size_forward', type=int, default=8, help='Batch size for each forward pass on each device')
@@ -122,6 +124,8 @@ def multi_scale_gradient_loss(pred, gt, mask=None, params=None):
 @click.option('--seed', type=int, default=0, help='Random seed')
 def main(
     config_path: str,
+    lora_rank: int,
+    lora_alpha: int,
     workspace: str,
     checkpoint_path: str,
     batch_size_forward: int,
@@ -141,6 +145,17 @@ def main(
     with open(config_path, 'r') as f:
         config = json.load(f)
     
+    # Official MoGe-2 checkpoints describe the complete encoder, neck and heads.
+    base_checkpoint = None
+    if checkpoint_path and checkpoint_path.endswith('.pt'):
+        candidate = torch.load(checkpoint_path, map_location='cpu', weights_only=True)
+        if 'model_config' in candidate and 'encoder.backbone.cls_token' in candidate.get('model', {}):
+            base_checkpoint = candidate
+            config['model'] = candidate['model_config']
+        del candidate
+    config['lora'] = {'r': lora_rank, 'alpha': lora_alpha}
+    print(f"Backbone={config['model']['encoder']['backbone']} LoRA r={lora_rank} alpha={lora_alpha}")
+
     # 🔥 [Fix 1: BF16 Support]
     accelerator = Accelerator(
         gradient_accumulation_steps=gradient_accumulation_steps,
@@ -176,14 +191,19 @@ def main(
         from moge.model import import_model_class_by_version
         MoGeModel = import_model_class_by_version(config['model_version'])      
         model = MoGeModel(**config['model'])
+        if base_checkpoint is not None:
+            model.load_state_dict(base_checkpoint['model'], strict=True)
+            print(f"Loaded base checkpoint strictly: {checkpoint_path}")
+            del base_checkpoint
+            checkpoint_path = None
 
     # ================= 🚀 [LoRA Configuration] 🚀 =================
     print("✨ Applying PEFT LoRA configuration...")
     LORA_TARGETS = ["qkv", "proj", "fc1", "fc2"]
     HEADS_TO_SAVE = ["scale_head"]
     peft_config = LoraConfig(
-        r=96,
-        lora_alpha=192,
+        r=lora_rank,
+        lora_alpha=lora_alpha,
         lora_dropout=0.1,
         bias="none",
         target_modules=LORA_TARGETS, 
@@ -299,7 +319,6 @@ def main(
                  checkpoint['model'] = torch.load(p, map_location='cpu', weights_only=True)['model']
 
     if checkpoint is None:
-        print('Initialize model weights')
         initial_step = 0
     else:
         # ================= 🔧 [Fix v4] Verified Auto-Mapping =================
@@ -551,6 +570,7 @@ def main(
                 if accelerator.is_main_process:
                     records = [{k: v.cpu() if isinstance(v, torch.Tensor) else v for k, v in r.items()} for r in records]
                     records = key_average(records)
+                    pbar.write(f"step={i_step + 1} losses={json.dumps(records)}")
                     if enable_mlflow:
                         try: mlflow.log_metrics(records, step=i_step)
                         except: pass
@@ -562,12 +582,12 @@ def main(
                 Path(workspace, 'checkpoint').mkdir(parents=True, exist_ok=True)
                 
                 with io.BytesIO() as f:
-                    torch.save({'model_config': config['model'], 'model': accelerator.unwrap_model(model).state_dict()}, f)
+                    torch.save({'model_config': config['model'], 'lora_config': config['lora'], 'model': accelerator.unwrap_model(model).state_dict()}, f)
                     checkpoint_bytes = f.getvalue()
                 save_checkpoint_executor.submit(_write_bytes_retry_loop, Path(workspace, 'checkpoint', f'{i_step:08d}.pt'), checkpoint_bytes)
                 # ... (Optimizer saving code kept same)
                 with io.BytesIO() as f:
-                    torch.save({'model_config': config['model'], 'step': i_step}, f)
+                    torch.save({'model_config': config['model'], 'lora_config': config['lora'], 'step': i_step}, f)
                     checkpoint_bytes = f.getvalue()
                 save_checkpoint_executor.submit(_write_bytes_retry_loop, Path(workspace, 'checkpoint', 'latest.pt'), checkpoint_bytes)
             
