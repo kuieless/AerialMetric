@@ -31,17 +31,32 @@ from moge.model import import_model_class_by_version
 #  Colormap & Drawing Helpers
 # ══════════════════════════════════════════════════════════════════════
 
+def depth_color_limits(depth, vmin=None, vmax=None):
+    """Use only finite, positive depths for automatic display limits."""
+    if vmin is not None and vmax is not None:
+        return vmin, vmax
+    valid = depth[np.isfinite(depth) & (depth > 0)]
+    low, high = np.percentile(valid, [2, 98]) if valid.size else (0.0, 1.0)
+    lo = float(low) if vmin is None else vmin
+    hi = float(high) if vmax is None else vmax
+    if hi <= lo:
+        # Constant frames or a manual bound outside the automatic range.
+        if vmax is None:
+            hi = lo + max(abs(lo) * 0.01, 1e-3)
+        else:
+            lo = hi - max(abs(hi) * 0.01, 1e-3)
+    return lo, hi
+
+
 def apply_colormap(depth, vmin=None, vmax=None, cmap="Spectral"):
     """Normalize depth and apply a Matplotlib colormap. Returns BGR uint8."""
     import matplotlib
     matplotlib.use("Agg")
 
-    if vmin is None:
-        vmin = float(np.percentile(depth, 2))
-    if vmax is None:
-        vmax = float(np.percentile(depth, 98))
+    vmin, vmax = depth_color_limits(depth, vmin, vmax)
     vis = np.clip((depth - vmin) / (vmax - vmin + 1e-8), 0.0, 1.0)
     vis_rgb = (matplotlib.colormaps[cmap](vis)[..., :3] * 255).astype(np.uint8)
+    vis_rgb[~np.isfinite(depth) | (depth <= 0)] = 0
     return cv2.cvtColor(np.ascontiguousarray(vis_rgb), cv2.COLOR_RGB2BGR)
 
 
@@ -100,7 +115,7 @@ def pick_two_valid_points(depth, mask=None, margin=20, seed=None):
         valid = valid & (mask > 0)
     ys, xs = np.where(valid)
     if len(xs) < 2:
-        return [(w // 3, h // 3), (2 * w // 3, 2 * h // 3)]
+        return [(int(x), int(y)) for x, y in zip(xs, ys)]
 
     # Filter to interior (avoid edges)
     interior = (xs >= margin) & (xs < w - margin) & (ys >= margin) & (ys < h - margin)
@@ -384,10 +399,7 @@ def compose_annotated_output(depth, vmin=None, vmax=None, cmap="Spectral", margi
         annotated_bgr  — BGR uint8 image
         point_info     — list of dicts with x, y, depth
     """
-    if vmin is None:
-        vmin = float(np.percentile(depth, 2))
-    if vmax is None:
-        vmax = float(np.percentile(depth, 98))
+    vmin, vmax = depth_color_limits(depth, vmin, vmax)
 
     h, w = depth.shape
     bar_height = 40
@@ -575,8 +587,7 @@ Examples:
                   f"fx={fov_info['fx']:.1f} fy={fov_info['fy']:.1f}")
 
         # ── Compute vmin/vmax ──
-        vmin = args.vmin if args.vmin is not None else float(np.percentile(depth, 2))
-        vmax = args.vmax if args.vmax is not None else float(np.percentile(depth, 98))
+        vmin, vmax = depth_color_limits(depth, args.vmin, args.vmax)
 
         # ── 1. Raw depth .npy ──
         if args.save_npy:
