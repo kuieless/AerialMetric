@@ -32,6 +32,7 @@
 https://github.com/user-attachments/assets/b5f2b799-fbb7-47ae-b953-bda8986e8cf9
 
 ## News
+- ✅ **2026-12-28:** To ensure scientific rigor and reproducibility, we revised the descriptions of checkpoint selection, learning rates, learning rate scheduling, and loss weighting in the latest [arXiv version (v3)](https://arxiv.org/abs/2606.29716v3).
 - ✅ **2026-12-24:** The training code now supports LoRA fine-tuning for MoGe-2 ViT-Small and ViT-Base.
 - ✅ **2026-10-3:** The training scripts are now publicly available, Oblique and Decoupleds' in/extrinsincs have been uploaded.
 - 🔲 Maintain a continuously updated benchmark for aerial monocular depth estimation, covering state-of-the-art models and public aerial depth datasets.
